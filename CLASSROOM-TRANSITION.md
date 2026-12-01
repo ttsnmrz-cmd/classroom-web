@@ -1,36 +1,29 @@
-# Переход с отдельного Classroom на ProfiProfit
+# Classroom retirement · publication plan
 
-## Что проверено
+## Decision and scope
 
-`classroom.profiprofit.com` обслуживается GitHub Pages из `main` репозитория `classroom-web`. На момент проверки опубликованный `index.html` загружает `assets/index-Cf2gzXwX.js`. Исходный проект отдельного приложения хранится в `my-english-classroom`. Рабочий Classroom внутри ProfiProfit собирается из `tutor-finance/classroom-app/src/embed.tsx` и публикуется независимо.
+The historical data is retained in the verified local backup. No materials, versions, notes, accounts, or invitations will be migrated. The current ProfiProfit **Hybrid Cars** material with 11 exercises, its ID, versions, and related data are outside this release. The old Supabase project remains paused.
 
-| Старый адрес или сценарий | Как работает | Переход |
-| --- | --- | --- |
-| Главная Classroom и `?section=dashboard` | Главная и панель преподавателя | Главная ProfiProfit и `/dashboard` соответственно |
-| `?section=materials`, `?section=students` | Разделы отдельного Classroom | `/materials`, `/students` соответственно. Проверить возврат в нужный раздел после входа и соответствие материалов и учеников |
-| `?live=…`, `?builder=pronunciation` | Сеанс или специальный редактор старого приложения | Индивидуально подтвердить соответствие. Ссылку на сеанс следует выдать из ProfiProfit после проверки материала и доступа |
-| `/#student=…` | `student-access` в отдельном Classroom обменивает приглашение на ссылку авторизации того проекта | Сохранить исходный обработчик до перевыпуска ссылок. Проверить доступ ученика к нужным материалам и домашней работе в ProfiProfit |
-| Callback с `?code=…`, `#access_token=…`, `#refresh_token=…` или ошибкой | Старый обработчик Classroom открывает сессию в собственном проекте Supabase. Для PKCE нужен проверочный код из того же браузера и origin | Завершать старый вход на старом адресе в переходный период. Для основного приложения инициировать новую авторизацию из ProfiProfit |
-| `profiprofit.com/?token=…` | Кнопка копирования защищённой ссылки ученика использует UUID из действующего проекта ProfiProfit | Сохранить существующий адрес. Ссылку выдаёт преподаватель из ProfiProfit |
-| `profiprofit.com/?student=…` | Этот формат уже используют привязка Telegram, напоминания, изменения уроков, уведомления об оплатах и балансе в исходниках ProfiProfit | Сохранить формат и домен. Развёрнутые настройки и исторически отправленные сообщения проверяются отдельно |
-| `profiprofit.com/classroom.html?widget=22` и `widget=24&view=…` | Отдельный Classroom загружает виджет календаря, учеников или настроек и ожидает сообщения iframe. На момент проверки корневой URL отвечал HTTP 404. `/legacy/classroom.html` отвечал HTTP 200 | Обычная страница внутри iframe не реализует прежний протокол. Для перехода используйте навигацию в верхнем окне. Публичный legacy-HTML оставьте до проверки известных потребителей и пересмотра списка точек входа в тесте платежей ProfiProfit |
+This PR replaces the public Classroom entry and Pages fallback with a static redirect. The custom hostname, HTTPS, CNAME, and Pages source stay in place. Old bundles remain in the repository to support rollback.
 
-Проекты Supabase различаются. Старый токен ученика, UUID действующего защищённого кабинета и старое приглашение к авторизации имеют разные назначения. Сессии и локальные черновики привязаны к origin. Основной ProfiProfit в исходниках отправляет письма регистрации и восстановления на собственный адрес проекта GitHub Pages `ttsnmrz-cmd.github.io/tutor-finance/`. Этот callback за рамками перехода со старого поддомена.
+| Old Classroom URL | Result |
+| --- | --- |
+| Root or `/index.html` | Opens the ProfiProfit home page |
+| `?section=dashboard`, `?section=students`, `?section=materials` | Opens the corresponding ProfiProfit section |
+| Direct `/dashboard`, `/students`, `/materials`, `/settings` | Opens the corresponding ProfiProfit section. `/calendar` opens the dashboard |
+| Invitations, sign-in or recovery callbacks, old session IDs, unknown parameters or paths | Shows a fixed link to ProfiProfit and asks the user to request a current link. Source query and fragment values are never forwarded |
+| Page opened inside an iframe | Shows a button that opens ProfiProfit in a separate tab |
 
-## Предпросмотр
+GitHub Pages serves static HTML, so the automatic navigation is browser-side. The fallback HTML also works on Pages responses with HTTP 404. A fixed link remains available when JavaScript is disabled.
 
-`/classroom-transition.html` реализует маршрут только для заранее заданных разделов. Страница начнёт появляться на GitHub Pages только после отдельного решения о публикации этого PR. Действующие `index.html`, `CNAME`, приложение и его ассеты сохранены.
+## Release sequence
 
-Страница не передаёт исходные query или fragment, не отражает их в тексте и не выполняет запросы к Supabase. Дублированные и неизвестные параметры, токены, callback-адреса и старые идентификаторы сеансов останавливают автоматический переход. Для iframe доступна кнопка открытия сайта в отдельной вкладке. При отключённом JavaScript работает обычная ссылка на главную.
+1. After approval, merge this PR into `classroom-web/main`. Wait for GitHub Pages to succeed. Verify HTTPS, the root and all listed teacher routes on desktop and a narrow viewport. Use synthetic values to test callback and invitation handling. Check that the old entry no longer loads the Classroom bundle and that address values are never sent to ProfiProfit. Spot-check the existing 11-exercise material in view mode without saving.
+2. After redirect verification and separate approval, merge the widget cleanup PR in `tutor-finance`. Wait for its Pages publication. Verify that the removed paths no longer serve the legacy widget, that the main shell and Classroom assets still load, and that the existing material still shows 11 exercises. Existing Telegram and student-cabinet links on the apex domain continue through ProfiProfit.
+3. Once stable, review open PRs, issues, and publish integrations in the private source repository `my-english-classroom`. Confirm that neither the redirect host nor ProfiProfit builds from that repository. Archive that source repository only after approval. Keep `classroom-web` available for the redirect and for rollback. Review formal archival of the redirect repository separately, after confirming durable hosting, the custom-domain binding and a workable rollback. Do not unpublish Pages or remove the CNAME. [GitHub repository archival](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories) · [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages)
 
-Локально: `node --test tests/classroom-transition.test.cjs`. Используйте вымышленные значения для проверки stop-сценариев. На этапе предпросмотра приглашения следует открывать по их исходным адресам, которые по-прежнему обрабатывает старый Classroom.
+## Rollback
 
-## Условия переключения поддомена
+If the redirect fails, revert this PR and wait for Pages to publish. The last standalone HTML is available at commit `26f01ad4fa8e964d0b26b7c961b00ee7262e70c1`. Reverting the redirect only restores the old static shell. It leaves the paused Supabase and DNS untouched. If the widget cleanup has already shipped and its files are needed, revert that PR before reverting the redirect.
 
-1. С преподавателями проверить известные закладки, письма и старые сообщения Telegram. Согласовать тестовые аккаунты преподавателя и ученика. Проверить вход на основной сайт, доступ к соответствующим материалам, новым ссылкам, домашней работе и заметкам. Зафиксировать способ сохранить или экспортировать нужные локальные черновики со старого origin.
-2. Установить, кто ещё выпускает ссылки старого формата. Подтвердить актуальные настройки авторизации и ссылки в реально отправленных уведомлениях. Перевыпустить нужные ссылки через ProfiProfit и проверить их открытие на компьютере и телефоне. Ранее выданные ссылки и данные остаются действующими в пределах текущей системы до согласованного перехода.
-3. После отдельного разрешения заменить корневой документ `classroom-web` страницей перехода. Оставить прежний hostname и HTTPS. Если остались действующие старые приглашения или callback, отложить корневое переключение до согласованной миграции. Не отзывать токены, не удалять данные и не менять DNS в рамках этого PR.
-4. После переключения проверить главную старого поддомена, три маршрута из таблицы, отсутствие передачи параметров и прямой вход в ProfiProfit. Зафиксировать исходный коммит `26f01ad` для отката. При проблеме восстановить старый корневой HTML отдельным коммитом из этого снимка.
-5. После перехода отдельно рассмотреть удаление файлов виджета в ProfiProfit и архивирование самостоятельного приложения. Учебные iframe, резервная библиотека, календарь и платежи за рамками этой работы.
-
-Авторизованные сценарии, актуальная серверная конфигурация и фактический список получителей старых ссылок на момент подготовки PR не проверялись.
+Local checks: `node --test tests/classroom-transition.test.cjs`. No release action or credential change is part of the draft.

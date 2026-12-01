@@ -1,7 +1,5 @@
-# My English Classroom web shell
+# Classroom redirect
 
-Public browser files only. This bundle is already served publicly by classroom.profiprofit.com.
+This GitHub Pages repository owns the compatibility URL `classroom.profiprofit.com`. The maintained application is [ProfiProfit](https://profiprofit.com/). Pages publishes from the root of `main`.
 
-Lesson materials, audio, PDF, student records, answers, private notes, financial data, environment files and server secrets are not included. Protected content remains in Supabase with Auth and RLS. The original my-english-classroom repository stays private.
-
-GitHub Pages: main, root folder. Enable the custom domain classroom.profiprofit.com only after the test deployment works. Do not use the old site/ folder as a publishing source.
+See [cutover, verification and rollback](CLASSROOM-TRANSITION.md). The historical source project is separate from this redirect host.

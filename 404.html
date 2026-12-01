@@ -19,7 +19,7 @@
 <body>
   <main>
     <h1>Continue to ProfiProfit</h1>
-    <p id="message">If you received a Classroom invitation or sign-in link, use the original link or ask your teacher for a new one.</p>
+    <p id="message">Classroom has moved. Use your ProfiProfit sign-in or ask your teacher for a current student link.</p>
     <a id="destination" href="https://profiprofit.com/" rel="noreferrer">Open ProfiProfit</a>
   </main>
   <script>
@@ -33,6 +33,13 @@
         ['materials', '/materials']
       ]);
       const entryPaths = new Set(['/', '/index.html', '/classroom-transition.html']);
+      const directPaths = new Map([
+        ['/dashboard', '/dashboard'],
+        ['/calendar', '/dashboard'],
+        ['/students', '/students'],
+        ['/materials', '/materials'],
+        ['/settings', '/settings']
+      ]);
       const path = current.pathname.replace(/\/+$/, '') || '/';
       const params = [...current.searchParams];
 
@@ -44,16 +51,16 @@
       }
 
       let route;
-      if (!current.hash && entryPaths.has(path)) {
+      if (!current.hash) {
         if (params.length === 0) {
-          route = '/';
-        } else if (params.length === 1 && params[0][0] === 'section') {
+          route = entryPaths.has(path) ? '/' : directPaths.get(path);
+        } else if (entryPaths.has(path) && params.length === 1 && params[0][0] === 'section') {
           route = sections.get(params[0][1]);
         }
       }
 
       if (!route) {
-        message.textContent = 'For sign-in, use your original Classroom link or request a new one. For a lesson, ask your teacher for the ProfiProfit link.';
+        message.textContent = 'This old link cannot be used to sign in or open a lesson. Ask your teacher for a current ProfiProfit link.';
         return;
       }
 

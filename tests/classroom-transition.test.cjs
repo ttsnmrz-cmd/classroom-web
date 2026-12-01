@@ -4,10 +4,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-const page = fs.readFileSync(path.join(__dirname, '../classroom-transition.html'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const fallback = fs.readFileSync(path.join(__dirname, '../404.html'), 'utf8');
 const script = page.match(/<script>([\s\S]+?)<\/script>/)[1];
 const apex = 'https://profiprofit.com';
-const preview = 'https://classroom.profiprofit.com/classroom-transition.html';
+const preview = 'https://classroom.profiprofit.com/';
 const safe = [
   ['', '/'],
   ['?section=dashboard', '/dashboard'],
@@ -81,4 +82,26 @@ test('never automatically navigates a frame', () => {
 test('manual navigation suppresses the referrer', () => {
   assert.match(page, /<meta name="referrer" content="no-referrer">/);
   assert.match(page, /rel="noreferrer"/);
+});
+
+test('Pages fallback uses the same redirect policy', () => {
+  assert.equal(page, fallback);
+});
+
+for (const [from, to] of Object.entries({
+  '/dashboard': '/dashboard', '/calendar': '/dashboard', '/students': '/students',
+  '/materials': '/materials', '/settings': '/settings'
+})) {
+  test('maps a direct path ' + from, () => {
+    assert.deepEqual(run(new URL(from, preview).href).calls, [apex + to]);
+  });
+}
+
+test('direct routes with legacy credentials remain manual', () => {
+  assert.deepEqual(run(new URL('/materials?token=fake', preview).href).calls, []);
+  assert.deepEqual(run(new URL('/materials#access_token=fake', preview).href).calls, []);
+});
+
+test('legacy iframe endpoint remains manual', () => {
+  assert.deepEqual(run(new URL('/classroom.html?widget=22', preview).href).calls, []);
 });
