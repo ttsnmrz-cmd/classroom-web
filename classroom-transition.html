@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Classroom · ProfiProfit</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #24203a; background: #f4f1fb; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; box-sizing: border-box; }
+    main { max-width: 34rem; padding: clamp(1.25rem, 5vw, 2.5rem); background: white; border: 1px solid #e6dff0; border-radius: 1rem; }
+    h1 { margin: 0; font-size: clamp(1.55rem, 6vw, 2.2rem); }
+    p { line-height: 1.6; }
+    a { display: inline-block; padding: .8rem 1rem; border-radius: .6rem; color: white; background: #533493; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #24203a; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Continue to ProfiProfit</h1>
+    <p id="message">If you received a Classroom invitation or sign-in link, use the original link or ask your teacher for a new one.</p>
+    <a id="destination" href="https://profiprofit.com/" rel="noreferrer">Open ProfiProfit</a>
+  </main>
+  <script>
+    (() => {
+      const current = new URL(window.location.href);
+      const message = document.getElementById('message');
+      const destination = document.getElementById('destination');
+      const sections = new Map([
+        ['dashboard', '/dashboard'],
+        ['students', '/students'],
+        ['materials', '/materials']
+      ]);
+      const entryPaths = new Set(['/', '/index.html', '/classroom-transition.html']);
+      const path = current.pathname.replace(/\/+$/, '') || '/';
+      const params = [...current.searchParams];
+
+      if (window.self !== window.top) {
+        message.textContent = 'Open ProfiProfit in a separate tab to sign in and continue.';
+        destination.target = '_blank';
+        destination.rel = 'noopener noreferrer';
+        return;
+      }
+
+      let route;
+      if (!current.hash && entryPaths.has(path)) {
+        if (params.length === 0) {
+          route = '/';
+        } else if (params.length === 1 && params[0][0] === 'section') {
+          route = sections.get(params[0][1]);
+        }
+      }
+
+      if (!route) {
+        message.textContent = 'For sign-in, use your original Classroom link or request a new one. For a lesson, ask your teacher for the ProfiProfit link.';
+        return;
+      }
+
+      const target = new URL(route, 'https://profiprofit.com/').href;
+      destination.href = target;
+      message.textContent = 'Opening ProfiProfit. If the page does not open, use the button below.';
+      window.location.replace(target);
+    })();
+  </script>
+</body>
+</html>
